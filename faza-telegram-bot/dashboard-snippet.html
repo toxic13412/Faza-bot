@@ -1,0 +1,66 @@
+<!--
+  Вставь это в dashboard.html
+  Замени YOUR_BOT_USERNAME на имя твоего бота (без @)
+-->
+
+<!-- Кнопка в личном кабинете -->
+<div id="telegram-section">
+  <span id="telegram-display">Telegram: не привязан</span>
+  <button onclick="openTelegramModal()">Привязать Telegram</button>
+</div>
+
+<!-- Модалка -->
+<div id="tg-modal" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,.6); z-index:1000; align-items:center; justify-content:center;">
+  <div style="background:#1e1e2e; border-radius:12px; padding:32px; max-width:420px; width:90%; text-align:center; color:#fff;">
+    <h3 style="margin:0 0 12px">Привязка Telegram</h3>
+    <p style="color:#aaa; margin:0 0 20px; font-size:14px;">
+      Нажми кнопку ниже — откроется бот. Просто нажми <strong>Start</strong> в Telegram.
+    </p>
+    <a id="tg-link" href="#" target="_blank"
+      style="display:inline-block; background:#229ED9; color:#fff; padding:12px 24px; border-radius:8px; text-decoration:none; font-weight:600; margin-bottom:16px;">
+      Открыть бота в Telegram
+    </a>
+    <br>
+    <button onclick="closeTelegramModal()"
+      style="background:transparent; border:1px solid #444; color:#aaa; padding:8px 20px; border-radius:6px; cursor:pointer;">
+      Закрыть
+    </button>
+  </div>
+</div>
+
+<script>
+  const BOT_USERNAME = "YOUR_BOT_USERNAME"; // ← замени
+
+  function openTelegramModal() {
+    const user = firebase.auth().currentUser;
+    if (!user) return alert("Войди в аккаунт");
+
+    const uid = user.uid;
+    const link = `https://t.me/${BOT_USERNAME}?start=${uid}`;
+    document.getElementById("tg-link").href = link;
+
+    const modal = document.getElementById("tg-modal");
+    modal.style.display = "flex";
+  }
+
+  function closeTelegramModal() {
+    document.getElementById("tg-modal").style.display = "none";
+  }
+
+  // Закрытие по клику вне модалки
+  document.getElementById("tg-modal").addEventListener("click", function(e) {
+    if (e.target === this) closeTelegramModal();
+  });
+
+  // Отображение привязанного Telegram из Firestore
+  firebase.auth().onAuthStateChanged(async (user) => {
+    if (!user) return;
+    const doc = await firebase.firestore().collection("users").doc(user.uid).get();
+    if (doc.exists) {
+      const data = doc.data();
+      if (data.telegram) {
+        document.getElementById("telegram-display").textContent = `Telegram: ${data.telegram}`;
+      }
+    }
+  });
+</script>
